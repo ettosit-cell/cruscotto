@@ -545,10 +545,19 @@ tr:last-child > td { border-bottom: 0; }
 .porta-scheda img { border-radius: 14px; }
 .porta-scheda h2 { margin: 14px 0 6px; font-size: 20px; }
 .porta-scheda p { margin: 0; color: var(--inchiostro-2); font-size: 15px; }
-.porta-scheda form { display: flex; gap: 8px; margin-top: 18px; }
-.porta-scheda input {
-  flex: 1 1 auto; min-width: 0; padding: 9px 12px; font: inherit; font-size: 16px;
+.porta-scheda .porta-codice {
+  margin: 18px 0 14px; padding: 12px 8px; min-height: 66px; line-height: 40px;
+  font-size: 34px; font-weight: 700; letter-spacing: 0.12em; font-variant-numeric: tabular-nums;
+  color: var(--inchiostro); background: var(--fondo-2); border: 1px solid var(--riga); border-radius: var(--r-btn);
+}
+.porta-scheda .porta-aiuto { font-size: 14px; }
+.porta-scheda .porta-errore { margin-top: 12px; min-height: 1.3em; color: var(--critico); font-size: 14px; }
+.imp-codice { display: flex; gap: 8px; align-items: center; }
+.imp-codice input {
+  width: 8.5ch; box-sizing: content-box; padding: 8px 10px; font: inherit; font-size: 16px; text-align: center;
+  font-variant-numeric: tabular-nums; letter-spacing: 0.06em;
   color: var(--inchiostro); background: var(--fondo-2); border: 1px solid var(--riga-forte); border-radius: var(--r-btn);
 }
-.porta-scheda input:focus-visible { outline: 2px solid var(--accento); outline-offset: 1px; }
-.porta-scheda .porta-errore { margin-top: 12px; min-height: 1.3em; color: var(--critico); font-size: 14px; }
+.imp-codice input:focus-visible { outline: 2px solid var(--accento); outline-offset: 1px; }
+.imp-riga p.imp-esito { color: var(--inchiostro); font-weight: 600; min-height: 0; }
+.imp-riga p.imp-esito:empty { display: none; }

@@ -152,6 +152,17 @@
           </div>
           <button type="button" class="interruttore" id="imp-esempi" role="switch" aria-checked="false" aria-labelledby="lab-esempi"><span></span></button>
         </div>
+        <div class="imp-riga">
+          <div>
+            <strong id="lab-entra">Fai entrare un dispositivo</strong>
+            <p>Un telefono o un computer nuovo, aprendo questa pagina, mostra un codice di 6 cifre. Scrivilo qui per farlo entrare. Fallo solo per i soci.</p>
+            <p class="imp-esito" id="entra-esito" role="status"></p>
+          </div>
+          <form class="imp-codice" id="entra-form">
+            <input type="text" id="entra-codice" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="000 000" aria-labelledby="lab-entra">
+            <button type="submit" class="btn primario" id="entra-btn">Fai entrare</button>
+          </form>
+        </div>
       </div>
     </section>
 
@@ -163,11 +174,9 @@
   <div class="porta-scheda">
     <img src="castoro.jpg" alt="" width="56" height="56">
     <h2 id="porta-titolo">Accesso riservato</h2>
-    <p>Apri il link che hai ricevuto, oppure incollalo qui sotto.</p>
-    <form id="porta-form">
-      <input type="text" id="porta-campo" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Link di accesso" placeholder="Incolla il link">
-      <button type="submit" class="btn primario">Entra</button>
-    </form>
+    <p id="porta-testo">Questo dispositivo non è ancora abilitato.</p>
+    <p class="porta-codice" id="porta-codice" aria-live="polite" aria-label="Codice di questo dispositivo"></p>
+    <p class="porta-aiuto">Chi è già dentro apre Impostazioni, sceglie «Fai entrare un dispositivo» e scrive questo codice. Poi la pagina si apre da sola.</p>
     <p class="porta-errore" id="porta-errore" role="alert"></p>
   </div>
 </section>

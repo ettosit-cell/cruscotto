@@ -1,5 +1,6 @@
 /* Dashboard: legge i dati condivisi (canali, post, storico, soldi, cose) e li disegna.
-   I dati stanno in un database e si leggono solo con la chiave del link segreto (#k=...).
+   I dati stanno in un database. Ogni dispositivo crea la sua chiave, che non esce mai da qui (al database va solo
+   l'impronta): la prima volta mostra un codice a 6 cifre e chi è già dentro lo fa entrare.
    La pagina scrive solo le cose da fare; tutto il resto lo aggiorna il gestionale. */
 (function () {
   'use strict';
@@ -109,9 +110,11 @@
   var esempi = false;         // vero solo quando ci sono i dati veri su cui costruire l'esempio
   var demo = null;
   var reale = { canali: [], post: [], storico: [], soldi: [], cose: [], config: {} };
-  var chiave = null;          // la chiave del link segreto
-  var rifiutata = false;      // il server ha risposto che la chiave non vale
-  var statoDb = 'attesa';     // attesa | pronto | chiusa (manca la chiave) | errore
+  var chiave = null;          // la chiave di questo dispositivo
+  var codice = '';            // il codice da far approvare, finché il dispositivo non è dentro
+  var msgPorta = '';
+  var msgEntra = '';
+  var statoDb = 'attesa';     // attesa | pronto | chiusa (dispositivo non ancora abilitato) | errore
   var inVolo = false;         // una lettura è in corso
   var ancora = false;         // ne serve un'altra appena finisce
   var giro = 0;               // cresce a ogni scrittura: una lettura partita prima non vale più
@@ -459,7 +462,7 @@
     });
   }
   function erroreScrittura(e) {
-    if (e.status === 401 || e.status === 403) chiudi(true);
+    if (e.status === 401 || e.status === 403) chiudi();
     else msgCose = 'Non sono riuscito a salvare. Riprova tra poco.';
   }
 
@@ -767,6 +770,8 @@
   function renderImpostazioni() {
     bottoniChi($('imp-chi'), function (id) { impostaChi(id); });
     $('imp-esempi').setAttribute('aria-checked', vuoleEsempi ? 'true' : 'false');
+    $('entra-esito').textContent = msgEntra;
+    $('entra-btn').disabled = !!inScrittura.entra || statoDb !== 'pronto';
     $('piede').textContent = esempi ? 'Stai guardando dati inventati.' : 'Gli orari sono in ora italiana. Le visualizzazioni le aggiorna il gestionale del quartier generale.';
   }
   function impostaChi(id) {
@@ -837,7 +842,7 @@
     return true;
   }
   function aggiorna() {
-    if (!chiave) return;
+    if (!chiave || statoDb === 'chiusa') return;
     if (inVolo) { ancora = true; return; }
     inVolo = true;
     var mio = giro, miaChiave = chiave;
@@ -846,7 +851,7 @@
       if (miaChiave !== chiave) return;
       if (mio !== giro) { ancora = true; }      // nel frattempo c'è stata una scrittura: questa lettura è vecchia
       else if (applica(o)) {
-        statoDb = 'pronto'; lento = false; rifiutata = false;
+        statoDb = 'pronto'; lento = false; codice = ''; msgPorta = '';
         try { scrivi('wilgo.dati', JSON.stringify(o)); } catch (e) { /* copia locale troppo grande: si fa senza */ }
         programma();
       }
@@ -854,53 +859,84 @@
     }, function (e) {
       inVolo = false; ancora = false;
       if (miaChiave !== chiave) return;
-      if (e && (e.status === 401 || e.status === 403)) chiudi(true);
+      if (e && (e.status === 401 || e.status === 403)) chiudi();
       else if (statoDb === 'pronto') lento = true;
       else statoDb = 'errore';
       programma();
     });
   }
-  // La chiave arriva dal link (#k=...) oppure è quella già usata su questo dispositivo.
-  function chiaveDa(t) {
-    t = String(t || '').trim();
-    var m = /(?:^|[#&?])k=([A-Za-z0-9_-]{20,200})(?:$|[&#])/.exec(t);
-    if (m) return m[1];
-    return /^[A-Za-z0-9_-]{20,200}$/.test(t) ? t : null;
+  /* ---- accesso: una chiave per dispositivo, approvata con un codice ---- */
+  function nuovaChiave() {
+    var b = new Uint8Array(32), t = '';
+    crypto.getRandomValues(b);
+    for (var i = 0; i < b.length; i++) t += String.fromCharCode(b[i]);
+    return btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   }
-  function chiudi(perRifiuto) {
-    chiave = null; rifiutata = !!perRifiuto; statoDb = 'chiusa'; lento = false;
+  function improntaDi(k) {
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(k)).then(function (buf) {
+      return Array.prototype.map.call(new Uint8Array(buf), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+    });
+  }
+  // Il database non riconosce (più) questo dispositivo: si tolgono i dati e si chiede di entrare.
+  function chiudi() {
+    if (statoDb === 'chiusa') return;
+    statoDb = 'chiusa'; lento = false; codice = ''; msgPorta = '';
     reale = { canali: [], post: [], storico: [], soldi: [], cose: [], config: {} };
     demo = null;
-    scrivi('wilgo.chiave', null); scrivi('wilgo.dati', null);
-    programma();
+    scrivi('wilgo.dati', null);
+    programma(); chiedi();
   }
-  function entra(nuova) {
-    chiave = nuova; rifiutata = false;
-    scrivi('wilgo.chiave', nuova);
-    statoDb = 'attesa';
-    programma(); aggiorna();
+  var timerChiedi = null;
+  function chiedi() {
+    clearTimeout(timerChiedi);
+    if (statoDb !== 'chiusa' || document.hidden) return;
+    improntaDi(chiave).then(function (imp) { return chiama('wilgo_dash_chiedi', { p_impronta: imp }); }).then(function (r) {
+      if (statoDb !== 'chiusa') return;
+      if (r && r.stato === 'dentro') { statoDb = 'attesa'; codice = ''; programma(); aggiorna(); return; }
+      codice = r && r.codice ? String(r.codice) : ''; msgPorta = '';
+      programma();
+      timerChiedi = setTimeout(chiedi, 4000);
+    }, function (e) {
+      if (statoDb !== 'chiusa') return;
+      msgPorta = e && e.status === 429 ? 'Ci sono troppe richieste in attesa. Riprovo tra poco.' : 'Non riesco a collegarmi. Riprovo tra poco.';
+      programma();
+      timerChiedi = setTimeout(chiedi, 15000);
+    });
   }
   function renderPorta() {
     var chiusa = statoDb === 'chiusa';
     $('porta').hidden = !chiusa;
     document.querySelector('.app').hidden = chiusa;
-    if (chiusa) $('porta-errore').textContent = rifiutata ? 'Questo link non vale più. Fatti mandare quello nuovo.' : '';
+    if (!chiusa) return;
+    $('porta-codice').textContent = codice ? codice.slice(0, 3) + ' ' + codice.slice(3) : '…';
+    $('porta-errore').textContent = msgPorta;
+  }
+  function faiEntrare(testoCodice) {
+    var cifre = String(testoCodice || '').replace(/\D/g, '');
+    if (cifre.length !== 6) { msgEntra = 'Il codice ha 6 cifre.'; render(); return; }
+    conChi(function () {
+      if (esempi || !chiave || inScrittura.entra) { if (esempi) { msgEntra = 'Spegni prima i dati di esempio.'; render(); } return; }
+      inScrittura.entra = true; msgEntra = ''; render();
+      chiama('wilgo_dash_approva', { p_chiave: chiave, p_codice: cifre, p_chi: chi }).then(function () {
+        delete inScrittura.entra; msgEntra = 'Fatto: quel dispositivo ora è dentro.'; $('entra-codice').value = ''; render();
+      }, function (e) {
+        delete inScrittura.entra;
+        if (e && (e.status === 401 || e.status === 403)) { chiudi(); return; }
+        msgEntra = e && e.status === 404 ? 'Codice non trovato o scaduto. Guarda quello che c\'è sullo schermo adesso.' : 'Non sono riuscito. Riprova tra poco.';
+        render();
+      });
+    });
   }
   function apri() {
-    if (!CFG.url || !CFG.chiavePubblica) { statoDb = 'errore'; programma(); return; }
-    var dalLink = chiaveDa(location.hash);
-    chiave = dalLink || leggi('wilgo.chiave');
-    if (!chiave) { statoDb = 'chiusa'; programma(); return; }
-    if (dalLink) scrivi('wilgo.chiave', dalLink);
+    if (!CFG.url || !CFG.chiavePubblica || !window.crypto || !crypto.subtle) { statoDb = 'errore'; programma(); return; }
+    chiave = leggi('wilgo.chiave');
+    if (!/^[A-Za-z0-9_-]{40,60}$/.test(chiave || '')) { chiave = nuovaChiave(); scrivi('wilgo.chiave', chiave); scrivi('wilgo.dati', null); }
     // l'ultima copia vista su questo dispositivo, per aprirsi subito; poi arrivano i dati freschi
-    if (!dalLink || dalLink === leggi('wilgo.chiave')) {
-      try { if (applica(JSON.parse(leggi('wilgo.dati') || 'null'))) statoDb = 'pronto'; } catch (e) { /* copia rovinata: si aspetta la rete */ }
-    }
+    try { if (applica(JSON.parse(leggi('wilgo.dati') || 'null'))) statoDb = 'pronto'; } catch (e) { /* copia rovinata: si aspetta la rete */ }
     programma(); aggiorna();
     setInterval(function () { if (!document.hidden) aggiorna(); }, 60000);
-    document.addEventListener('visibilitychange', function () { if (!document.hidden) aggiorna(); });
-    addEventListener('online', aggiorna);
-    addEventListener('hashchange', function () { var k = chiaveDa(location.hash); if (k && k !== chiave) entra(k); });
+    document.addEventListener('visibilitychange', function () { if (document.hidden) return; if (statoDb === 'chiusa') chiedi(); else aggiorna(); });
+    addEventListener('online', function () { if (statoDb === 'chiusa') chiedi(); else aggiorna(); });
   }
 
   /* ================= avvio ================= */
@@ -961,7 +997,7 @@
     }
     voci.panoramica.classList.add('attivo');
 
-    // il menu scorre alla sezione senza toccare l'indirizzo: lì resta la chiave, che serve a chi salva la pagina
+    // il menu scorre alla sezione senza cambiare l'indirizzo della pagina
     $('menu').addEventListener('click', function (e) {
       var a = e.target.closest ? e.target.closest('a[data-sez]') : null;
       var dove = a ? $(a.getAttribute('data-sez')) : null;
@@ -969,13 +1005,7 @@
       e.preventDefault();
       dove.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
-    $('porta-form').addEventListener('submit', function (e) {
-      e.preventDefault();
-      var k = chiaveDa($('porta-campo').value);
-      if (!k) { $('porta-errore').textContent = 'Non sembra il link giusto. Incollalo intero, così come l\'hai ricevuto.'; return; }
-      $('porta-campo').value = '';
-      entra(k);
-    });
+    $('entra-form').addEventListener('submit', function (e) { e.preventDefault(); faiEntrare($('entra-codice').value); });
 
     render();
     apri();
