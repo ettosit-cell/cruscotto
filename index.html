@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard Wilgo</title>
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://vznnnyidmhhjmdetssvk.supabase.co; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#0f1a33">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Wilgo">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icona-192.png">
+<link rel="apple-touch-icon" href="icona-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="stile.css">
+</head>
+<body>
+<div class="app">
+
+  <aside class="lato">
+    <div class="marca">
+      <img src="castoro.jpg" alt="" width="36" height="36">
+      <div class="marca-testo"><strong>Wilgo</strong><span>quartier generale</span></div>
+    </div>
+    <nav class="menu" id="menu" aria-label="Sezioni">
+      <a href="#panoramica" data-sez="panoramica">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9.5 10 3l7 6.5V17h-4.5v-4.5h-5V17H3z"/></svg><span>Panoramica</span></a>
+      <a href="#calendario" data-sez="calendario">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4.5" width="14" height="12.5" rx="2"/><path d="M3 8.5h14M7 2.5v4M13 2.5v4"/></svg><span>Calendario</span></a>
+      <a href="#cose" data-sez="cose">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="14" height="14" rx="3"/><path d="m6.5 10 2.5 2.5 4.5-5"/></svg><span>Cose da fare</span></a>
+      <a href="#analitiche" data-sez="analitiche">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17h14M5.5 14V9.5M10 14V4.5M14.5 14V7.5"/></svg><span>Analitiche</span></a>
+      <a href="#soldi" data-sez="soldi">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M12.6 7.4a3.2 3.2 0 1 0 0 5.2M6.4 9.2h4.4M6.4 10.8h4.4"/></svg><span>Soldi</span></a>
+      <a href="#impostazioni" data-sez="impostazioni">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.5v2.2M10 15.3v2.2M2.5 10h2.2M15.3 10h2.2M4.7 4.7l1.6 1.6M13.7 13.7l1.6 1.6M4.7 15.3l1.6-1.6M13.7 6.3l1.6-1.6"/></svg><span>Impostazioni</span></a>
+    </nav>
+  </aside>
+
+  <main id="pagina">
+    <header class="testa">
+      <div>
+        <h1>Dashboard Wilgo</h1>
+        <p class="sotto" id="aggiornata">Carico i dati…</p>
+      </div>
+      <button type="button" class="chi-btn" id="btn-chi" aria-haspopup="dialog">Chi sei?</button>
+    </header>
+
+    <div id="avvisi" class="avvisi"></div>
+
+    <section id="panoramica" class="kpi" aria-label="Numeri principali"></section>
+
+    <div class="griglia g-cal">
+      <section id="calendario" class="scheda" aria-labelledby="t-cal">
+        <div class="scheda-testa">
+          <h2 id="t-cal">Calendario</h2>
+          <div class="cal-comandi">
+            <button type="button" class="btn piccolo" id="cal-oggi">Oggi</button>
+            <button type="button" class="btn icona" id="cal-prima" aria-label="Mese precedente">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 5-5 5 5 5"/></svg></button>
+            <strong id="cal-mese" class="cal-mese" aria-live="polite"></strong>
+            <button type="button" class="btn icona" id="cal-dopo" aria-label="Mese successivo">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg></button>
+          </div>
+        </div>
+        <ul class="legenda" id="cal-legenda" aria-label="Colori dei social"></ul>
+        <div class="cal" id="cal">
+          <div class="cal-nomi" aria-hidden="true"><span>lun</span><span>mar</span><span>mer</span><span>gio</span><span>ven</span><span>sab</span><span>dom</span></div>
+          <div class="cal-griglia" id="cal-griglia"></div>
+        </div>
+        <div class="cal-giorno" id="cal-giorno" aria-live="polite"></div>
+      </section>
+
+      <section id="cose" class="scheda" aria-labelledby="t-cose">
+        <div class="scheda-testa">
+          <h2 id="t-cose">Cose da fare</h2>
+          <span class="conta" id="cose-conta"></span>
+        </div>
+        <form id="cose-nuova" class="nuova" autocomplete="off">
+          <label class="nascosto" for="cosa-testo">Nuova cosa da fare</label>
+          <input id="cosa-testo" type="text" maxlength="200" placeholder="Aggiungi una cosa da fare">
+          <button type="submit" class="btn primario">Aggiungi</button>
+        </form>
+        <p class="nota" id="cose-nota" hidden></p>
+        <ul class="cose" id="cose-lista"></ul>
+        <details class="fatte" id="cose-fatte">
+          <summary><span id="fatte-titolo">Fatte</span></summary>
+          <ul class="cose fatte-lista" id="fatte-lista"></ul>
+        </details>
+      </section>
+    </div>
+
+    <section id="analitiche" aria-labelledby="t-ana">
+      <div class="sezione-testa">
+        <h2 id="t-ana">Analitiche</h2>
+        <div class="filtri" id="filtri"></div>
+      </div>
+      <div class="griglia g-ana">
+        <div class="scheda" id="scheda-grafico">
+          <div class="scheda-testa">
+            <h3 id="grafico-titolo">Visualizzazioni al giorno</h3>
+          </div>
+          <ul class="legenda" id="grafico-legenda"></ul>
+          <div class="grafico" id="grafico"></div>
+          <details class="tabella-numeri" id="grafico-tabella">
+            <summary>Vedi i numeri in tabella</summary>
+            <div class="scorri" id="grafico-tabella-corpo"></div>
+          </details>
+        </div>
+        <div class="scheda" id="scheda-canali">
+          <div class="scheda-testa"><h3>Per social e per canale</h3></div>
+          <div id="canali"></div>
+        </div>
+        <div class="scheda larga" id="scheda-top">
+          <div class="scheda-testa"><h3 id="top-titolo">Video più visti</h3></div>
+          <ol class="top" id="top"></ol>
+        </div>
+      </div>
+    </section>
+
+    <section id="soldi" aria-labelledby="t-soldi">
+      <div class="sezione-testa"><h2 id="t-soldi">Soldi</h2></div>
+      <div class="kpi kpi-soldi" id="soldi-numeri"></div>
+      <div class="scheda">
+        <div class="scheda-testa"><h3>Entrate e spese</h3></div>
+        <div class="scorri"><table class="mov" id="soldi-tabella"></table></div>
+        <p class="nota" id="soldi-nota"></p>
+      </div>
+    </section>
+
+    <section id="impostazioni" class="scheda" aria-labelledby="t-imp">
+      <div class="scheda-testa"><h2 id="t-imp">Impostazioni</h2></div>
+      <div class="imp">
+        <div class="imp-riga">
+          <div>
+            <strong>Chi sei</strong>
+            <p>Serve per segnare chi sta facendo una cosa e chi l'ha finita. Vale su questo dispositivo.</p>
+          </div>
+          <div class="scelta" id="imp-chi" role="group" aria-label="Chi sei"></div>
+        </div>
+        <div class="imp-riga">
+          <div>
+            <strong id="lab-esempi">Dati di esempio</strong>
+            <p>Riempie la dashboard con numeri inventati, per vedere come sarà con i canali avviati. Vale solo su questo dispositivo e non tocca i dati veri.</p>
+          </div>
+          <button type="button" class="interruttore" id="imp-esempi" role="switch" aria-checked="false" aria-labelledby="lab-esempi"><span></span></button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="piede" id="piede"></footer>
+  </main>
+</div>
+
+<section class="porta" id="porta" aria-labelledby="porta-titolo" hidden>
+  <div class="porta-scheda">
+    <img src="castoro.jpg" alt="" width="56" height="56">
+    <h2 id="porta-titolo">Accesso riservato</h2>
+    <p>Apri il link che hai ricevuto, oppure incollalo qui sotto.</p>
+    <form id="porta-form">
+      <input type="text" id="porta-campo" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Link di accesso" placeholder="Incolla il link">
+      <button type="submit" class="btn primario">Entra</button>
+    </form>
+    <p class="porta-errore" id="porta-errore" role="alert"></p>
+  </div>
+</section>
+
+<dialog id="chi-sei" class="finestra" aria-labelledby="chi-titolo">
+  <h2 id="chi-titolo">Chi sei?</h2>
+  <p>Così gli altri vedono chi sta facendo cosa.</p>
+  <div class="scelta" id="chi-scelte"></div>
+  <button type="button" class="btn" id="chi-chiudi">Annulla</button>
+</dialog>
+
+<script src="config.js"></script>
+<script src="esempi.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
